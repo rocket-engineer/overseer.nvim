@@ -13,6 +13,7 @@ local ToggleTermStrategy = {}
 ---@field use_shell? boolean load user shell before running task
 ---@field size? number the size of the split if direction is vertical or horizontal
 ---@field direction? "vertical"|"horizontal"|"tab"|"float"
+---@field display_name? string the name of the terminal
 ---@field highlights? table map to a highlight group name and a table of it's values
 ---@field auto_scroll? boolean automatically scroll to the bottom on task output
 ---@field close_on_exit? boolean close the terminal and delete terminal buffer (if open) after task exits
@@ -20,6 +21,7 @@ local ToggleTermStrategy = {}
 ---@field open_on_start? boolean toggle open the terminal automatically when task starts
 ---@field hidden? boolean cannot be toggled with normal ToggleTerm commands
 ---@field on_create? fun(term: table) function to execute on terminal creation
+---@field on_open? fun(term: table) function to run when the terminal opens
 
 ---Run tasks using the toggleterm plugin
 ---@param opts? overseeer.ToggleTermStrategyOpts
@@ -29,6 +31,7 @@ function ToggleTermStrategy.new(opts)
     use_shell = false,
     size = nil,
     direction = nil,
+    display_name = nil,
     highlights = nil,
     auto_scroll = nil,
     close_on_exit = false,
@@ -36,6 +39,7 @@ function ToggleTermStrategy.new(opts)
     open_on_start = true,
     hidden = false,
     on_create = nil,
+    on_open = nil,
   })
   local strategy = {
     opts = opts,
@@ -86,6 +90,7 @@ function ToggleTermStrategy:start(task)
     highlights = self.opts.highlights,
     dir = task.cwd,
     direction = self.opts.direction,
+    display_name = self.opts.display_name,
     auto_scroll = self.opts.auto_scroll,
     close_on_exit = self.opts.close_on_exit,
     hidden = self.opts.hidden,
@@ -101,6 +106,9 @@ function ToggleTermStrategy:start(task)
         t:send(cmd)
         t:send("exit " .. (vim.o.shell:find("fish") and "$status" or "$?"))
       end
+    end,
+    on_open = function(t)
+      self.opts.on_open(t)
     end,
     on_stdout = function(t, job_id, d)
       if t ~= self.term then
