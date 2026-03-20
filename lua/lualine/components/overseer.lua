@@ -92,7 +92,7 @@ function M:update_status()
   local tasks = task_list.list_tasks(self.options)
   local tasks_by_status = util.tbl_group_by(tasks, "status")
   local pieces = {}
-  if self.options.label ~= "" then
+  if self.options.label ~= "" and #tasks > 0 then
     table.insert(pieces, self.options.label)
   end
   for _, status in ipairs(STATUS.values) do
